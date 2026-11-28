@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f0f14">
+<title>Las Arcas de Salomón — Almacén Central</title>
+<link rel="manifest" id="manifest-link">
+<style>
+  :root{
+    --bg:#0f0f14; --bg2:#171722; --card:#1e1e2b; --card2:#262636;
+    --gold:#d4af37; --gold2:#f0c75e; --text:#ececf1; --muted:#9a9ab0;
+    --ok:#2ecc71; --warn:#f39c12; --bad:#e74c3c; --info:#3498db;
+    --radius:14px; --shadow:0 8px 28px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 20% -10%, #1c1c2a 0%, var(--bg) 60%);
+    color:var(--text); min-height:100vh; overflow-x:hidden;
+  }
+  h1,h2,h3,h4{margin:0 0 .4em; font-weight:700; letter-spacing:.3px;}
+  button{font-family:inherit; cursor:pointer; border:none; border-radius:10px; font-weight:600;}
+  input,select,textarea{
+    font-family:inherit; width:100%; padding:11px 12px; border-radius:10px;
+    border:1px solid #33334a; background:#12121c; color:var(--text); font-size:15px;
+    outline:none; transition:.15s;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--gold); box-shadow:0 0 0 3px rgba(212,175,55,.15);}
+  label{font-size:12.5px; color:var(--muted); display:block; margin:0 0 5px 2px; font-weight:600; text-transform:uppercase; letter-spacing:.5px;}
+  .field{margin-bottom:14px;}
+  .row{display:flex; gap:12px; flex-wrap:wrap;}
+  .row>*{flex:1; min-width:140px;}
+
+  #app{display:flex; flex-direction:column; min-height:100vh; padding-bottom:78px;}
+  header.topbar{
+    position:sticky; top:0; z-index:50; backdrop-filter:blur(12px);
+    background:rgba(15,15,20,.85); border-bottom:1px solid #262636;
+    padding:12px 16px; display:flex; align-items:center; gap:12px;
+  }
+  header.topbar .brand{display:flex; align-items:center; gap:10px; flex:1; min-width:0;}
+  header.topbar .vault-mini{
+    width:36px;height:36px;border-radius:10px;flex:none;
+    background:linear-gradient(145deg,var(--gold2),var(--gold)); display:flex;align-items:center;justify-content:center;font-size:19px;
+  }
+  header.topbar .brand b{font-size:15px; display:block; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  header.topbar .brand small{font-size:11px; color:var(--muted);}
+  .icon-btn{
+    background:#262636; color:var(--text); width:38px;height:38px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;font-size:17px; flex:none;
+  }
+  main{padding:16px; flex:1; max-width:760px; width:100%; margin:0 auto;}
+
+  /* ===== MENÚ DESPLEGABLE ===== */
+  .menu-wrap{position:relative; flex:none;}
+  .menu-panel{
+    position:absolute; top:46px; left:0; z-index:80;
+    background:linear-gradient(180deg,#20202f,#171722); border:1px solid #2e2e42;
+    border-radius:14px; min-width:230px; padding:6px;
+    box-shadow:var(--shadow); display:none; animation:fade .18s ease;
+  }
+  .menu-panel.show{display:block;}
+  .menu-panel button{
+    background:none; color:var(--text); width:100%; text-align:left;
+    padding:12px 14px; border-radius:10px; font-size:14.5px; display:flex; gap:12px; align-items:center;
+  }
+  .menu-panel button:hover, .menu-panel button:active{background:#262636;}
+  .menu-panel .sep{height:1px; background:#2e2e42; margin:6px 8px;}
+  .menu-panel .ic{font-size:17px; width:22px; text-align:center;}
+
+  .view{display:none; animation:fade .25s ease;}
+  .view.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  .page-title{display:flex;align-items:center;gap:10px; margin-bottom:14px;}
+  .page-title h2{font-size:19px; color:var(--gold2); flex:1;}
+  .page-title .pill{font-size:11px; background:#262636; color:var(--muted); padding:4px 10px; border-radius:20px;}
+
+  .card{background:linear-gradient(160deg,var(--card),var(--card2)); border:1px solid #2c2c40; border-radius:var(--radius); padding:16px; margin-bottom:14px; box-shadow:var(--shadow);}
+  .card h3{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin-bottom:12px;}
+
+  .stat-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-bottom:14px;}
+  .stat{background:linear-gradient(160deg,var(--card),var(--card2)); border:1px solid #2c2c40; border-radius:var(--radius); padding:14px; position:relative; overflow:hidden;}
+  .stat .val{font-size:20px; font-weight:800; color:var(--gold2); line-height:1.15; word-break:break-word;}
+  .stat .lbl{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-top:3px;}
+  .stat .ico{position:absolute; right:10px; top:10px; font-size:20px; opacity:.35;}
+  .stat.warn .val{color:var(--warn);} .stat.bad .val{color:var(--bad);} .stat.ok .val{color:var(--ok);}
+
+  .item{
+    background:#171722; border:1px solid #2c2c40; border-radius:12px; padding:13px 14px;
+    margin-bottom:10px; display:flex; gap:12px; align-items:flex-start;
+  }
+  .item .info{flex:1; min-width:0;}
+  .item .info b{font-size:14.5px; display:block; word-break:break-word;}
+  .item .info small{color:var(--muted); font-size:12px; display:block; margin-top:2px; word-break:break-word;}
+  .item .actions{display:flex; gap:6px; flex:none; align-self:center;}
+  .mini{background:#262636; color:var(--text); padding:8px 10px; font-size:13px; border-radius:9px;}
+  .mini.del{background:rgba(231,76,60,.15); color:#ff8a7a;}
+  .mini.ok{background:rgba(46,204,113,.15); color:#7ef0aa;}
+
+  .tag{display:inline-block; font-size:10.5px; padding:2px 8px; border-radius:20px; font-weight:700; letter-spacing:.3px; vertical-align:middle;}
+  .tag.cat{background:rgba(52,152,219,.18); color:#7fc4f5;}
+  .tag.low{background:rgba(243,156,18,.18); color:#ffcf7a;}
+  .tag.out{background:rgba(231,76,60,.18); color:#ff9a8f;}
+  .tag.ok{background:rgba(46,204,113,.18); color:#8af2b3;}
+  .tag.sync{background:rgba(155,89,182,.2); color:#c39ae0;}
+
+  .empty{text-align:center; color:var(--muted); padding:30px 10px; font-size:14px;}
+  .empty .big{font-size:34px; display:block; margin-bottom:8px; opacity:.5;}
+
+  nav.bottombar{
+    position:fixed; bottom:0; left:0; right:0; z-index:60;
+    background:rgba(18,18,28,.95); backdrop-filter:blur(14px);
+    border-top:1px solid #262636; display:flex; justify-content:space-around;
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+  }
+  nav.bottombar button{
+    background:none; color:var(--muted); flex:1; display:flex; flex-direction:column;
+    align-items:center; gap:3px; font-size:10.5px; font-weight:600; padding:4px; border-radius:10px;
+  }
+  nav.bottombar button .ic{font-size:19px;}
+  nav.bottombar button.active{color:var(--gold2);}
+
+  .modal-bg{
+    position:fixed; inset:0; background:rgba(0,0,0,.65); backdrop-filter:blur(4px);
+    z-index:150; display:none; align-items:flex-end; justify-content:center; padding:0;
+  }
+  .modal-bg.show{display:flex;}
+  .modal{
+    background:linear-gradient(180deg,#20202f,#171722); width:100%; max-width:520px;
+    border-radius:20px 20px 0 0; padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+    max-height:88vh; overflow-y:auto; animation:up .25s ease;
+    border:1px solid #2e2e42; border-bottom:none;
+  }
+  @keyframes up{from{transform:translateY(40px); opacity:.5;} to{transform:none; opacity:1;}}
+  .modal h3{color:var(--gold2); font-size:16px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;}
+  .modal .close{background:#262636; color:var(--muted); width:32px;height:32px;border-radius:8px; font-size:16px;}
+  .modal .btn-gold{margin-top:6px;}
+
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th,td{padding:9px 8px; text-align:left; border-bottom:1px solid #262636;}
+  th{color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.4px;}
+  td.num,th.num{text-align:right; font-variant-numeric:tabular-nums;}
+  .scroll-x{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+
+  .toast{
+    position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:#262636; color:var(--text); padding:12px 20px; border-radius:12px;
+    font-size:13.5px; font-weight:600; z-index:300; opacity:0; pointer-events:none;
+    transition:.3s; border:1px solid #3a3a52; box-shadow:var(--shadow); max-width:90vw; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .toast.ok{border-color:var(--ok);} .toast.bad{border-color:var(--bad);}
+
+  .filters{display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;}
+  .filters input, .filters select{flex:1; min-width:120px; padding:9px 10px; font-size:14px;}
+
+  .alert-banner{
+    background:linear-gradient(90deg,rgba(231,76,60,.15),rgba(231,76,60,.05));
+    border:1px solid rgba(231,76,60,.35); border-radius:12px; padding:12px 14px;
+    margin-bottom:14px; display:flex; gap:10px; align-items:center; font-size:13px;
+  }
+  .alert-banner .ic{font-size:20px;}
+  .alert-banner b{color:#ff9a8f;}
+
+  .btn-gold{
+    background:linear-gradient(145deg,var(--gold2),var(--gold)); color:#1a1500;
+    padding:13px; font-size:15.5px; width:100%; margin-top:6px; box-shadow:0 6px 18px rgba(212,175,55,.25);
+  }
+  .btn-gold:active{transform:scale(.98);}
+
+  .sec-actions{display:flex; gap:10px; margin-bottom:14px;}
+  .btn-secondary{background:#262636; color:var(--text); padding:11px 14px; font-size:14px; flex:1;}
+
+  @media(min-width:640px){
+    .stat-grid{grid-template-columns:repeat(4,1fr);}
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="topbar">
+    <div class="menu-wrap">
+      <button class="icon-btn" onclick="toggleMenu(event)" title="Menú">☰</button>
+      <div class="menu-panel" id="main-menu" onclick="event.stopPropagation()">
+        <button onclick="menuGo('shipments')"><span class="ic">🚚</span> Envíos a sucursales</button>
+        <button onclick="menuGo('analytics')"><span class="ic">📈</span> Reportes y analítica</button>
+        <button onclick="menuGo('reports')"><span class="ic">📄</span> Informes de sucursales</button>
+        <button onclick="menuGo('history')"><span class="ic">📋</span> Historial de acciones</button>
+        <div class="sep"></div>
+        <button onclick="menuExport()"><span class="ic">⬇️</span> Exportar datos (JSON)</button>
+      </div>
+    </div>
+    <div class="brand">
+      <div class="vault-mini">🏛️</div>
+      <div>
+        <b>Las Arcas de Salomón</b>
+        <small>Almacén Central · CUP</small>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ===== DASHBOARD ===== -->
+    <section class="view active" id="view-dashboard">
+      <div class="page-title"><h2>Panel General</h2><span class="pill" id="today-pill"></span></div>
+      <div id="dash-alerts"></div>
+      <div class="stat-grid">
+        <div class="stat"><span class="ico">📦</span><div class="val" id="st-products">0</div><div class="lbl">Productos</div></div>
+        <div class="stat"><span class="ico">🏷️</span><div class="val" id="st-cats">0</div><div class="lbl">Categorías</div></div>
+        <div class="stat"><span class="ico">🏬</span><div class="val" id="st-branches">0</div><div class="lbl">Sucursales</div></div>
+        <div class="stat ok"><span class="ico">💰</span><div class="val" id="st-value">0</div><div class="lbl">Valor stock (CUP)</div></div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat bad"><span class="ico">⚠️</span><div class="val" id="st-low">0</div><div class="lbl">Bajo stock</div></div>
+        <div class="stat bad"><span class="ico">🚫</span><div class="val" id="st-out">0</div><div class="lbl">Agotados</div></div>
+        <div class="stat"><span class="ico">💵</span><div class="val" id="st-invest">0</div><div class="lbl">Inversión (CUP)</div></div>
+        <div class="stat ok"><span class="ico">📈</span><div class="val" id="st-profit">0</div><div class="lbl">Ganancia pot. (CUP)</div></div>
+      </div>
+      <div class="card">
+        <h3>Actividad reciente</h3>
+        <div id="recent-actions"></div>
+      </div>
+    </section>
+
+    <!-- ===== PRODUCTOS ===== -->
+    <section class="view" id="view-products">
+      <div class="page-title"><h2>Productos</h2><span class="pill" id="prod-count"></span></div>
+      <div class="sec-actions">
+        <button class="btn-gold" style="flex:1" onclick="openProductModal()">＋ Nuevo producto</button>
+      </div>
+      <div class="filters">
+        <input id="prod-search" placeholder="🔍 Buscar por nombre o SKU..." oninput="renderProducts()">
+        <select id="prod-filter-cat" onchange="renderProducts()"><option value="">Todas las categorías</option></select>
+      </div>
+      <div id="products-list"></div>
+    </section>
+
+    <!-- ===== CATEGORÍAS ===== -->
+    <section class="view" id="view-categories">
+      <div class="page-title"><h2>Categorías</h2><span class="pill" id="cat-count"></span></div>
+      <div class="sec-actions">
+        <button class="btn-gold" style="flex:1" onclick="openCategoryModal()">＋ Nueva categoría</button>
+      </div>
+      <div id="categories-list"></div>
+    </section>
+
+    <!-- ===== SUCURSALES ===== -->
+    <section class="view" id="view-branches">
+      <div class="page-title"><h2>Sucursales</h2><span class="pill" id="branch-count"></span></div>
+      <div class="sec-actions">
+        <button class="btn-gold" style="flex:1" onclick="openBranchModal()">＋ Nueva sucursal</button>
+      </div>
+      <div id="branches-list"></div>
+    </section>
+
+    <!-- ===== ENVÍOS ===== -->
+    <section class="view" id="view-shipments">
+      <div class="page-title"><h2>Envíos a Sucursales</h2><span class="pill" id="ship-count"></span></div>
+      <div class="sec-actions">
+        <button class="btn-gold" style="flex:1" onclick="openShipmentModal()">＋ Nuevo envío</button>
+      </div>
+      <div id="shipments-list"></div>
+    </section>
+
+    <!-- ===== INFORMES ===== -->
+    <section class="view" id="view-reports">
+      <div class="page-title"><h2>Informes de Sucursales</h2><span class="pill" id="rep-count"></span></div>
+      <div class="card">
+        <h3>Registrar informe recibido</h3>
+        <div class="row">
+          <div class="field"><label>Sucursal</label><select id="rep-branch"></select></div>
+          <div class="field"><label>Período</label><input id="rep-period" placeholder="Ej: Noviembre 2026"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Ventas (CUP)</label><input id="rep-sales" type="number" min="0" placeholder="0"></div>
+          <div class="field"><label>Gastos (CUP)</label><input id="rep-expenses" type="number" min="0" placeholder="0"></div>
+        </div>
+        <div class="field"><label>Observaciones</label><textarea id="rep-notes" rows="2" placeholder="Notas del informe..."></textarea></div>
+        <button class="btn-gold" onclick="saveReport()">Guardar informe</button>
+      </div>
+      <div id="reports-list"></div>
+    </section>
+
+    <!-- ===== REPORTES / ANALÍTICA ===== -->
+    <section class="view" id="view-analytics">
+      <div class="page-title"><h2>Reportes</h2><span class="pill">CUP</span></div>
+      <div class="card">
+        <h3>Resumen de inversión y ganancia</h3>
+        <div class="stat-grid" style="margin:0">
+          <div class="stat"><div class="val" id="an-invest">0</div><div class="lbl">Inversión total</div></div>
+          <div class="stat ok"><div class="val" id="an-profit">0</div><div class="lbl">Ganancia total pot.</div></div>
+          <div class="stat"><div class="val" id="an-value">0</div><div class="lbl">Valor stock</div></div>
+          <div class="stat ok"><div class="val" id="an-margin">0%</div><div class="lbl">Margen prom.</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Productos nuevos añadidos</h3>
+        <div class="filters">
+          <select id="an-period" onchange="renderAnalytics()">
+            <option value="7">Últimos 7 días</option>
+            <option value="30" selected>Últimos 30 días</option>
+            <option value="90">Últimos 90 días</option>
+            <option value="all">Todo el historial</option>
+          </select>
+        </div>
+        <div class="scroll-x">
+          <table>
+            <thead><tr><th>Producto</th><th class="num">Cant.</th><th class="num">Costo</th><th class="num">Venta</th><th class="num">Ganancia</th></tr></thead>
+            <tbody id="an-new-products"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Ganancia por producto</h3>
+        <div class="scroll-x">
+          <table>
+            <thead><tr><th>Producto</th><th class="num">Stock</th><th class="num">Ganancia/u</th><th class="num">Total</th></tr></thead>
+            <tbody id="an-profit-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== HISTORIAL ===== -->
+    <section class="view" id="view-history">
+      <div class="page-title"><h2>Historial de acciones</h2></div>
+      <div class="filters">
+        <select id="hist-filter" onchange="renderHistory()">
+          <option value="">Todas</option>
+          <option value="producto">Productos</option>
+          <option value="categoria">Categorías</option>
+          <option value="sucursal">Sucursales</option>
+          <option value="envio">Envíos</option>
+          <option value="informe">Informes</option>
+          <option value="sistema">Sistema</option>
+        </select>
+      </div>
+      <div id="history-list"></div>
+    </section>
+
+  </main>
+
+  <nav class="bottombar">
+    <button data-view="dashboard" class="active" onclick="nav('dashboard')"><span class="ic">📊</span>Panel</button>
+    <button data-view="products" onclick="nav('products')"><span class="ic">📦</span>Productos</button>
+    <button data-view="categories" onclick="nav('categories')"><span class="ic">🏷️</span>Categorías</button>
+    <button data-view="branches" onclick="nav('branches')"><span class="ic">🏬</span>Sucursales</button>
+  </nav>
+</div>
+
+<div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   LAS ARCAS DE SALOMÓN — Almacén Central (PWA Admin)
+   Persistencia: localStorage  |  Moneda: CUP  |  Sin login
+   Estructura preparada para sync con backend en Render.
+   ============================================================ */
+
+const API_BASE = '';
+const SYNC_ENABLED = !!API_BASE;
+
+const LS = {
+  products:'arcas_products', categories:'arcas_categories', branches:'arcas_branches',
+  shipments:'arcas_shipments', reports:'arcas_reports', history:'arcas_history',
+  seeded:'arcas_seeded_v3'
+};
+
+const state = {
+  products:[], categories:[], branches:[], shipments:[], reports:[], history:[]
+};
+
+const $ = id => document.getElementById(id);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const now = () => new Date().toISOString();
+const fmt = n => new Intl.NumberFormat('es-CU',{maximumFractionDigits:2}).format(Number(n)||0);
+const fmtCUP = n => fmt(n) + ' CUP';
+const load = k => { try{ return JSON.parse(localStorage.getItem(k)) || []; }catch(e){ return []; } };
+const save = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+
+function markSync(obj, status='pending'){
+  obj.syncStatus = status;
+  obj.updatedAt = now();
+  return obj;
+}
+
+function toast(msg, type=''){
+  const t = $('toast');
+  t.textContent = msg; t.className = 'toast show ' + type;
+  clearTimeout(t._t); t._t = setTimeout(()=>t.className='toast', 2200);
+}
+
+function logAction(tipo, accion, detalle=''){
+  state.history.unshift({ id:uid(), tipo, accion, detalle, fecha:now(), user:'admin', syncStatus:'pending', updatedAt:now() });
+  if(state.history.length > 500) state.history.length = 500;
+  save(LS.history, state.history);
+}
+
+function seed(){
+  if(localStorage.getItem(LS.seeded)) return;
+  const cats = [
+    {id:uid(), nombre:'Alimentos', desc:'Productos alimenticios', creado:now(), syncStatus:'pending', updatedAt:now()},
+    {id:uid(), nombre:'Bebidas', desc:'Bebidas y líquidos', creado:now(), syncStatus:'pending', updatedAt:now()},
+    {id:uid(), nombre:'Limpieza', desc:'Artículos de aseo', creado:now(), syncStatus:'pending', updatedAt:now()},
+    {id:uid(), nombre:'Electrónica', desc:'Dispositivos y accesorios', creado:now(), syncStatus:'pending', updatedAt:now()}
+  ];
+  const branches = [
+    {id:uid(), nombre:'Sucursal Centro', direccion:'Calle Central #12', encargado:'María López', telefono:'+53 5555 1234', activa:true, creado:now(), syncStatus:'pending', updatedAt:now()},
+    {id:uid(), nombre:'Sucursal Vedado', direccion:'Av. 23 #456', encargado:'Carlos Pérez', telefono:'+53 5555 5678', activa:true, creado:now(), syncStatus:'pending', updatedAt:now()}
+  ];
+  const prods = [
+    {id:uid(), nombre:'Arroz grano largo 1kg', sku:'ALI-001', categoriaId:cats[0].id, costo:120, precio:180, stock:50, stockMin:10, creado:now(), syncStatus:'pending', updatedAt:now()},
+    {id:uid(), nombre:'Aceite vegetal 1L', sku:'ALI-002', categoriaId:cats[0].id, costo:250, precio:350, stock:8, stockMin:15, creado:now(), syncStatus:'pending', updatedAt:now()},
+    {id:uid(), nombre:'Refresco cola 1.5L', sku:'BEB-001', categoriaId:cats[1].id, costo:90, precio:150, stock:0, stockMin:12, creado:now(), syncStatus:'pending', updatedAt:now()},
+    {id:uid(), nombre:'Detergente 500g', sku:'LIM-001', categoriaId:cats[2].id, costo:80, precio:140, stock:30, stockMin:10, creado:now(), syncStatus:'pending', updatedAt:now()},
+    {id:uid(), nombre:'Audífonos Bluetooth', sku:'ELE-001', categoriaId:cats[3].id, costo:800, precio:1400, stock:5, stockMin:3, creado:now(), syncStatus:'pending', updatedAt:now()}
+  ];
+  save(LS.categories,cats);
+  save(LS.branches,branches);
+  save(LS.products,prods);
+  save(LS.history,[{id:uid(),tipo:'sistema',accion:'Sistema inicializado',detalle:'Datos de ejemplo cargados',fecha:now(),user:'sistema',syncStatus:'pending',updatedAt:now()}]);
+  localStorage.setItem(LS.seeded,'1');
+}
+
+function loadState(){
+  state.products = load(LS.products);
+  state.categories = load(LS.categories);
+  state.branches = load(LS.branches);
+  state.shipments = load(LS.shipments);
+  state.reports = load(LS.reports);
+  state.history = load(LS.history);
+}
+
+function toggleMenu(e){
+  e.stopPropagation();
+  $('main-menu').classList.toggle('show');
+}
+function menuGo(view){
+  $('main-menu').classList.remove('show');
+  nav(view);
+}
+function menuExport(){
+  $('main-menu').classList.remove('show');
+  exportData();
+}
+document.addEventListener('click', ()=>{
+  $('main-menu').classList.remove('show');
+});
+
+function nav(view){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  $('view-'+view)?.classList.add('active');
+  document.querySelectorAll('nav.bottombar button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.view===view);
+  });
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(view==='products') renderProducts();
+  if(view==='categories') renderCategories();
+  if(view==='branches') renderBranches();
+  if(view==='analytics') renderAnalytics();
+  if(view==='history') renderHistory();
+  if(view==='reports') renderReports();
+  if(view==='shipments') renderShipments();
+  if(view==='dashboard') renderDashboard();
+}
+
+function openModal(html){
+  $('modal-content').innerHTML = html;
+  $('modal-bg').classList.add('show');
+}
+function closeModal(){ $('modal-bg').classList.remove('show'); }
+
+/* ============ DASHBOARD ============ */
+function renderDashboard(){
+  const prods = state.products;
+  const low = prods.filter(p=>p.stock>0 && p.stock<=p.stockMin);
+  const out = prods.filter(p=>p.stock<=0);
+  const value = prods.reduce((s,p)=>s + p.stock*p.costo, 0);
+  const invest = prods.reduce((s,p)=>s + p.stock*p.costo, 0);
+  const profit = prods.reduce((s,p)=>s + p.stock*(p.precio-p.costo), 0);
+
+  $('st-products').textContent = prods.length;
+  $('st-cats').textContent = state.categories.length;
+  $('st-branches').textContent = state.branches.length;
+  $('st-value').textContent = fmt(value);
+  $('st-low').textContent = low.length;
+  $('st-out').textContent = out.length;
+  $('st-invest').textContent = fmt(invest);
+  $('st-profit').textContent = fmt(profit);
+  $('today-pill').textContent = new Date().toLocaleDateString('es-CU',{day:'2-digit',month:'short',year:'numeric'});
+
+  let alerts = '';
+  if(out.length){
+    alerts += `<div class="alert-banner"><span class="ic">🚫</span><div><b>${out.length} producto(s) agotado(s).</b> Revisa el inventario para reabastecer.</div></div>`;
+  }
+  if(low.length){
+    alerts += `<div class="alert-banner" style="border-color:rgba(243,156,18,.4);background:linear-gradient(90deg,rgba(243,156,18,.15),rgba(243,156,18,.03))"><span class="ic">⚠️</span><div><b>${low.length} producto(s) con bajo stock.</b> Considera reabastecer pronto.</div></div>`;
+  }
+  $('dash-alerts').innerHTML = alerts;
+
+  const recent = state.history.slice(0,6);
+  $('recent-actions').innerHTML = recent.length ? recent.map(h=>`
+    <div class="item">
+      <div class="info"><b>${esc(h.accion)}</b><small>${esc(h.detalle||'')} · ${fecha(h.fecha)}</small></div>
+    </div>`).join('') : `<div class="empty">Sin actividad reciente.</div>`;
+}
+
+/* ============ PRODUCTOS ============ */
+function renderProducts(){
+  const search = ($('prod-search').value||'').toLowerCase();
+  const catSel = $('prod-filter-cat');
+  const cur = catSel.value;
+  catSel.innerHTML = '<option value="">Todas las categorías</option>' +
+    state.categories.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+  catSel.value = cur;
+  const catF = catSel.value;
+
+  let list = [...state.products].sort((a,b)=> (b.creado||'').localeCompare(a.creado||''));
+  if(search) list = list.filter(p=>p.nombre.toLowerCase().includes(search)||p.sku.toLowerCase().includes(search));
+  if(catF) list = list.filter(p=>p.categoriaId===catF);
+
+  $('prod-count').textContent = list.length + ' ítems';
+  $('products-list').innerHTML = list.length ? list.map(p=>{
+    const cat = state.categories.find(c=>c.id===p.categoriaId);
+    let stockTag = '<span class="tag ok">OK</span>';
+    if(p.stock<=0) stockTag='<span class="tag out">AGOTADO</span>';
+    else if(p.stock<=p.stockMin) stockTag='<span class="tag low">BAJO</span>';
+    const gan = p.precio - p.costo;
+    return `<div class="item">
+      <div class="info">
+        <b>${esc(p.nombre)} ${stockTag}</b>
+        <small>SKU: ${esc(p.sku)} · ${cat?esc(cat.nombre):'Sin categoría'}</small>
+        <small>Stock: <b>${p.stock}</b> · Costo: ${fmtCUP(p.costo)} · Precio: ${fmtCUP(p.precio)} · Gan/u: ${fmtCUP(gan)}</small>
+      </div>
+      <div class="actions">
+        <button class="mini" onclick="openProductModal('${p.id}')">✏️</button>
+        <button class="mini del" onclick="deleteProduct('${p.id}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty"><span class="big">📦</span>No hay productos que coincidan.</div>`;
+}
+
+function openProductModal(id){
+  const p = id ? state.products.find(x=>x.id===id) : null;
+  const cats = state.categories;
+  if(!cats.length){ toast('Crea una categoría primero.','bad'); nav('categories'); return; }
+  openModal(`
+    <h3>${p?'Editar producto':'Nuevo producto'}<button class="close" onclick="closeModal()">✕</button></h3>
+    <div class="field"><label>Nombre</label><input id="mp-nombre" value="${p?esc(p.nombre):''}" placeholder="Ej: Arroz 1kg"></div>
+    <div class="row">
+      <div class="field"><label>SKU</label><input id="mp-sku" value="${p?esc(p.sku):''}" placeholder="ALI-003"></div>
+      <div class="field"><label>Categoría</label><select id="mp-cat">${cats.map(c=>`<option value="${c.id}" ${p&&p.categoriaId===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Costo (CUP)</label><input id="mp-costo" type="number" min="0" step="0.01" value="${p?p.costo:''}" placeholder="0"></div>
+      <div class="field"><label>Precio venta (CUP)</label><input id="mp-precio" type="number" min="0" step="0.01" value="${p?p.precio:''}" placeholder="0"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Stock</label><input id="mp-stock" type="number" min="0" value="${p?p.stock:0}"></div>
+      <div class="field"><label>Stock mínimo</label><input id="mp-min" type="number" min="0" value="${p?p.stockMin:5}"></div>
+    </div>
+    <button class="btn-gold" onclick="saveProduct('${id||''}')">${p?'Guardar cambios':'Añadir producto'}</button>
+  `);
+}
+
+function saveProduct(id){
+  const nombre = $('mp-nombre').value.trim();
+  const sku = $('mp-sku').value.trim();
+  const categoriaId = $('mp-cat').value;
+  const costo = parseFloat($('mp-costo').value)||0;
+  const precio = parseFloat($('mp-precio').value)||0;
+  const stock = parseInt($('mp-stock').value)||0;
+  const stockMin = parseInt($('mp-min').value)||0;
+  if(!nombre){ toast('El nombre es obligatorio.','bad'); return; }
+  if(!sku){ toast('El SKU es obligatorio.','bad'); return; }
+  if(costo<0||precio<0||stock<0){ toast('Valores no pueden ser negativos.','bad'); return; }
+
+  if(id){
+    const p = state.products.find(x=>x.id===id);
+    Object.assign(p, {nombre,sku,categoriaId,costo,precio,stock,stockMin});
+    markSync(p);
+    logAction('producto','Producto editado', nombre);
+    toast('Producto actualizado.','ok');
+  }else{
+    state.products.push(markSync({id:uid(),nombre,sku,categoriaId,costo,precio,stock,stockMin,creado:now()}));
+    logAction('producto','Producto añadido', `${nombre} (SKU ${sku})`);
+    toast('Producto añadido.','ok');
+  }
+  save(LS.products, state.products);
+  closeModal(); renderProducts(); renderDashboard();
+}
+
+function deleteProduct(id){
+  const p = state.products.find(x=>x.id===id);
+  if(!confirm(`¿Eliminar "${p.nombre}"?`)) return;
+  state.products = state.products.filter(x=>x.id!==id);
+  save(LS.products, state.products);
+  logAction('producto','Producto eliminado', p.nombre);
+  toast('Producto eliminado.','bad');
+  renderProducts(); renderDashboard();
+}
+
+/* ============ CATEGORÍAS ============ */
+function renderCategories(){
+  $('cat-count').textContent = state.categories.length + ' categorías';
+  $('categories-list').innerHTML = state.categories.length ? state.categories.map(c=>{
+    const n = state.products.filter(p=>p.categoriaId===c.id).length;
+    return `<div class="item">
+      <div class="info"><b>${esc(c.nombre)}</b><small>${esc(c.desc||'Sin descripción')} · ${n} producto(s)</small></div>
+      <div class="actions">
+        <button class="mini" onclick="openCategoryModal('${c.id}')">✏️</button>
+        <button class="mini del" onclick="deleteCategory('${c.id}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty"><span class="big">🏷️</span>Sin categorías. Crea la primera.</div>`;
+}
+
+function openCategoryModal(id){
+  const c = id ? state.categories.find(x=>x.id===id) : null;
+  openModal(`
+    <h3>${c?'Editar categoría':'Nueva categoría'}<button class="close" onclick="closeModal()">✕</button></h3>
+    <div class="field"><label>Nombre</label><input id="mc-nombre" value="${c?esc(c.nombre):''}" placeholder="Ej: Alimentos"></div>
+    <div class="field"><label>Descripción</label><textarea id="mc-desc" rows="2">${c?esc(c.desc):''}</textarea></div>
+    <button class="btn-gold" onclick="saveCategory('${id||''}')">${c?'Guardar':'Crear categoría'}</button>
+  `);
+}
+
+function saveCategory(id){
+  const nombre = $('mc-nombre').value.trim();
+  const desc = $('mc-desc').value.trim();
+  if(!nombre){ toast('Nombre obligatorio.','bad'); return; }
+  if(id){
+    const c = state.categories.find(x=>x.id===id);
+    Object.assign(c, {nombre,desc});
+    markSync(c);
+    logAction('categoria','Categoría editada', nombre);
+    toast('Categoría actualizada.','ok');
+  }else{
+    state.categories.push(markSync({id:uid(),nombre,desc,creado:now()}));
+    logAction('categoria','Categoría creada', nombre);
+    toast('Categoría creada.','ok');
+  }
+  save(LS.categories, state.categories);
+  closeModal(); renderCategories(); renderDashboard();
+}
+
+function deleteCategory(id){
+  const c = state.categories.find(x=>x.id===id);
+  const used = state.products.some(p=>p.categoriaId===id);
+  if(used){ toast('No se puede eliminar: tiene productos.','bad'); return; }
+  if(!confirm(`¿Eliminar categoría "${c.nombre}"?`)) return;
+  state.categories = state.categories.filter(x=>x.id!==id);
+  save(LS.categories, state.categories);
+  logAction('categoria','Categoría eliminada', c.nombre);
+  toast('Categoría eliminada.','bad');
+  renderCategories(); renderDashboard();
+}
+
+/* ============ SUCURSALES ============ */
+function renderBranches(){
+  $('branch-count').textContent = state.branches.length + ' sucursales';
+  $('branches-list').innerHTML = state.branches.length ? state.branches.map(b=>`
+    <div class="item">
+      <div class="info">
+        <b>${esc(b.nombre)} ${b.activa?'<span class="tag ok">ACTIVA</span>':'<span class="tag out">INACTIVA</span>'}</b>
+        <small>${esc(b.direccion||'Sin dirección')} · Encargado: ${esc(b.encargado||'—')}</small>
+        <small>${esc(b.telefono||'Sin teléfono')} · ID: ${esc(b.id)}</small>
+      </div>
+      <div class="actions">
+        <button class="mini" onclick="openBranchModal('${b.id}')">✏️</button>
+        <button class="mini del" onclick="deleteBranch('${b.id}')">🗑️</button>
+      </div>
+    </div>
+  `).join('') : `<div class="empty"><span class="big">🏬</span>Sin sucursales registradas.</div>`;
+}
+
+function openBranchModal(id){
+  const b = id ? state.branches.find(x=>x.id===id) : null;
+  openModal(`
+    <h3>${b?'Editar sucursal':'Nueva sucursal'}<button class="close" onclick="closeModal()">✕</button></h3>
+    <div class="field"><label>Nombre</label><input id="mb-nombre" value="${b?esc(b.nombre):''}" placeholder="Sucursal Centro"></div>
+    <div class="field"><label>Dirección</label><input id="mb-dir" value="${b?esc(b.direccion):''}"></div>
+    <div class="row">
+      <div class="field"><label>Encargado</label><input id="mb-enc" value="${b?esc(b.encargado):''}"></div>
+      <div class="field"><label>Teléfono</label><input id="mb-tel" value="${b?esc(b.telefono):''}"></div>
+    </div>
+    <div class="field"><label><input type="checkbox" id="mb-activa" ${!b||b.activa?'checked':''} style="width:auto;margin-right:8px"> Activa</label></div>
+    <button class="btn-gold" onclick="saveBranch('${id||''}')">${b?'Guardar':'Crear sucursal'}</button>
+  `);
+}
+
+function saveBranch(id){
+  const nombre = $('mb-nombre').value.trim();
+  const direccion = $('mb-dir').value.trim();
+  const encargado = $('mb-enc').value.trim();
+  const telefono = $('mb-tel').value.trim();
+  const activa = $('mb-activa').checked;
+  if(!nombre){ toast('Nombre obligatorio.','bad'); return; }
+  if(id){
+    const b = state.branches.find(x=>x.id===id);
+    Object.assign(b, {nombre,direccion,encargado,telefono,activa});
+    markSync(b);
+    logAction('sucursal','Sucursal editada', nombre);
+    toast('Sucursal actualizada.','ok');
+  }else{
+    state.branches.push(markSync({id:uid(),nombre,direccion,encargado,telefono,activa,creado:now()}));
+    logAction('sucursal','Sucursal creada', nombre);
+    toast('Sucursal creada.','ok');
+  }
+  save(LS.branches, state.branches);
+  closeModal(); renderBranches(); renderDashboard();
+}
+
+function deleteBranch(id){
+  const b = state.branches.find(x=>x.id===id);
+  if(!confirm(`¿Eliminar sucursal "${b.nombre}"?`)) return;
+  state.branches = state.branches.filter(x=>x.id!==id);
+  save(LS.branches, state.branches);
+  logAction('sucursal','Sucursal eliminada', b.nombre);
+  toast('Sucursal eliminada.','bad');
+  renderBranches(); renderDashboard();
+}
+
+/* ============ ENVÍOS ============ */
+function renderShipments(){
+  $('ship-count').textContent = state.shipments.length + ' envíos';
+  $('shipments-list').innerHTML = state.shipments.length ? [...state.shipments].sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(s=>{
+    const br = state.branches.find(b=>b.id===s.branchId);
+    const totalCosto = s.items.reduce((sum,i)=>sum + i.costo*i.cantidad,0);
+    return `<div class="item">
+      <div class="info">
+        <b>Envío a ${br?esc(br.nombre):'—'}</b>
+        <small>${fecha(s.fecha)} · ${s.items.length} producto(s) · Costo: ${fmtCUP(totalCosto)}</small>
+        <small>${s.items.map(i=>`${esc(i.nombre)} ×${i.cantidad}`).join(' · ')}</small>
+      </div>
+      <div class="actions"><button class="mini del" onclick="deleteShipment('${s.id}')">🗑️</button></div>
+    </div>`;
+  }).join('') : `<div class="empty"><span class="big">🚚</span>Sin envíos registrados.</div>`;
+}
+
+function openShipmentModal(){
+  if(!state.branches.length){ toast('Crea una sucursal primero.','bad'); nav('branches'); return; }
+  if(!state.products.length){ toast('Añade productos primero.','bad'); nav('products'); return; }
+  const disponibles = state.products.filter(p=>p.stock>0);
+  if(!disponibles.length){ toast('No hay productos con stock.','bad'); return; }
+  openModal(`
+    <h3>Nuevo envío<button class="close" onclick="closeModal()">✕</button></h3>
+    <div class="field"><label>Sucursal destino</label>
+      <select id="ms-branch">${state.branches.filter(b=>b.activa).map(b=>`<option value="${b.id}">${esc(b.nombre)}</option>`).join('')}</select>
+    </div>
+    <div class="field"><label>Producto</label>
+      <select id="ms-product">${disponibles.map(p=>`<option value="${p.id}">${esc(p.nombre)} (stock: ${p.stock})</option>`).join('')}</select>
+    </div>
+    <div class="field"><label>Cantidad</label><input id="ms-qty" type="number" min="1" value="1"></div>
+    <button class="btn-gold" onclick="saveShipment()">Registrar envío</button>
+  `);
+}
+
+function saveShipment(){
+  const branchId = $('ms-branch').value;
+  const productId = $('ms-product').value;
+  const qty = parseInt($('ms-qty').value)||0;
+  const p = state.products.find(x=>x.id===productId);
+  if(!p || qty<=0){ toast('Datos inválidos.','bad'); return; }
+  if(qty > p.stock){ toast(`Stock insuficiente (máx ${p.stock}).`,'bad'); return; }
+  p.stock -= qty;
+  markSync(p);
+  const br = state.branches.find(b=>b.id===branchId);
+  state.shipments.push(markSync({
+    id:uid(), branchId, fecha:now(),
+    items:[{productId:p.id, nombre:p.nombre, cantidad:qty, costo:p.costo}]
+  }));
+  save(LS.products, state.products);
+  save(LS.shipments, state.shipments);
+  logAction('envio','Envío a sucursal', `${qty}× ${p.nombre} → ${br.nombre}`);
+  toast('Envío registrado y stock descontado.','ok');
+  closeModal(); renderShipments(); renderDashboard(); renderProducts();
+}
+
+function deleteShipment(id){
+  if(!confirm('¿Eliminar registro de envío? (No restaura stock)')) return;
+  const s = state.shipments.find(x=>x.id===id);
+  state.shipments = state.shipments.filter(x=>x.id!==id);
+  save(LS.shipments, state.shipments);
+  logAction('envio','Envío eliminado', s.items.map(i=>i.nombre).join(', '));
+  toast('Envío eliminado.','bad');
+  renderShipments(); renderDashboard();
+}
+
+/* ============ INFORMES ============ */
+function renderReports(){
+  const sel = $('rep-branch');
+  sel.innerHTML = state.branches.map(b=>`<option value="${b.id}">${esc(b.nombre)}</option>`).join('') || '<option value="">— Sin sucursales —</option>';
+  $('rep-count').textContent = state.reports.length + ' informes';
+
+  const sorted = [...state.reports].sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  $('reports-list').innerHTML = sorted.length ? sorted.map(r=>{
+    const br = state.branches.find(b=>b.id===r.branchId);
+    const neto = (r.sales||0) - (r.expenses||0);
+    const origenTag = r.origen==='sync'
+      ? '<span class="tag sync">SYNC</span>'
+      : '<span class="tag cat">MANUAL</span>';
+    return `<div class="item">
+      <div class="info">
+        <b>${br?esc(br.nombre):'—'} · ${esc(r.period||'Sin período')} ${origenTag}</b>
+        <small>Ventas: ${fmtCUP(r.sales)} · Gastos: ${fmtCUP(r.expenses)} · Neto: ${fmtCUP(neto)}</small>
+        <small>${esc(r.notes||'Sin observaciones')} · ${fecha(r.fecha)}</small>
+      </div>
+      <div class="actions"><button class="mini del" onclick="deleteReport('${r.id}')">🗑️</button></div>
+    </div>`;
+  }).join('') : `<div class="empty"><span class="big">📄</span>Sin informes registrados.</div>`;
+}
+
+function saveReport(){
+  const branchId = $('rep-branch').value;
+  const period = $('rep-period').value.trim();
+  const sales = parseFloat($('rep-sales').value)||0;
+  const expenses = parseFloat($('rep-expenses').value)||0;
+  const notes = $('rep-notes').value.trim();
+  if(!branchId){ toast('Selecciona una sucursal.','bad'); return; }
+  const br = state.branches.find(b=>b.id===branchId);
+  state.reports.push(markSync({
+    id:uid(), branchId, branchNombre: br?.nombre||'', period, sales, expenses, notes,
+    fecha:now(), origen:'manual'
+  }));
+  save(LS.reports, state.reports);
+  logAction('informe','Informe registrado', `${br.nombre} · ${period||'s/p'}`);
+  toast('Informe guardado.','ok');
+  $('rep-period').value=''; $('rep-sales').value=''; $('rep-expenses').value=''; $('rep-notes').value='';
+  renderReports(); renderDashboard();
+}
+
+function deleteReport(id){
+  if(!confirm('¿Eliminar este informe?')) return;
+  state.reports = state.reports.filter(x=>x.id!==id);
+  save(LS.reports, state.reports);
+  logAction('informe','Informe eliminado','');
+  toast('Informe eliminado.','bad');
+  renderReports();
+}
+
+/* ============ ANALÍTICA ============ */
+function renderAnalytics(){
+  const prods = state.products;
+  const invest = prods.reduce((s,p)=>s + p.stock*p.costo, 0);
+  const value = prods.reduce((s,p)=>s + p.stock*p.precio, 0);
+  const profit = prods.reduce((s,p)=>s + p.stock*(p.precio-p.costo), 0);
+  const avgMargin = prods.length ? prods.reduce((s,p)=> s + ((p.precio-p.costo)/p.precio)*100, 0)/prods.length : 0;
+
+  $('an-invest').textContent = fmt(invest);
+  $('an-profit').textContent = fmt(profit);
+  $('an-value').textContent = fmt(value);
+  $('an-margin').textContent = avgMargin.toFixed(1)+'%';
+
+  const days = $('an-period').value;
+  let cutoff = 0;
+  if(days !== 'all') cutoff = Date.now() - parseInt(days)*86400000;
+
+  const nuevos = prods.filter(p=> new Date(p.creado).getTime() >= cutoff)
+    .sort((a,b)=> b.creado.localeCompare(a.creado));
+
+  $('an-new-products').innerHTML = nuevos.length ? nuevos.map(p=>`
+    <tr>
+      <td>${esc(p.nombre)}</td>
+      <td class="num">${p.stock}</td>
+      <td class="num">${fmt(p.costo)}</td>
+      <td class="num">${fmt(p.precio)}</td>
+      <td class="num">${fmt((p.precio-p.costo)*p.stock)}</td>
+    </tr>
+  `).join('') : `<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px">Sin productos nuevos en el período.</td></tr>`;
+
+  const byProfit = [...prods].sort((a,b)=> (b.precio-b.costo)*b.stock - (a.precio-a.costo)*a.stock);
+  $('an-profit-table').innerHTML = byProfit.length ? byProfit.map(p=>`
+    <tr>
+      <td>${esc(p.nombre)}</td>
+      <td class="num">${p.stock}</td>
+      <td class="num">${fmt(p.precio-p.costo)}</td>
+      <td class="num">${fmt((p.precio-p.costo)*p.stock)}</td>
+    </tr>
+  `).join('') : `<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:20px">Sin productos.</td></tr>`;
+}
+
+/* ============ HISTORIAL ============ */
+function renderHistory(){
+  const f = $('hist-filter').value;
+  let list = state.history;
+  if(f) list = list.filter(h=>h.tipo===f);
+  $('history-list').innerHTML = list.length ? list.map(h=>`
+    <div class="item">
+      <div class="info">
+        <b>${esc(h.accion)}</b>
+        <small>${esc(h.detalle||'')}</small>
+        <small>${fecha(h.fecha)} · <span class="tag cat">${esc(h.tipo)}</span></small>
+      </div>
+    </div>
+  `).join('') : `<div class="empty"><span class="big">📋</span>Sin acciones registradas.</div>`;
+}
+
+/* ============ EXPORTAR ============ */
+function exportData(){
+  const data = {
+    products: state.products, categories: state.categories, branches: state.branches,
+    shipments: state.shipments, reports: state.reports, history: state.history,
+    exportado: now(), version: 'almacen-central', apiBase: API_BASE || null
+  };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `arcas-almacen-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Datos exportados.','ok');
+}
+
+/* ============ GLOBAL ============ */
+function renderAll(){
+  renderDashboard(); renderProducts(); renderCategories();
+  renderBranches(); renderShipments(); renderReports();
+  renderAnalytics(); renderHistory();
+}
+
+function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fecha(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('es-CU',{day:'2-digit',month:'short'}) + ' ' +
+         d.toLocaleTimeString('es-CU',{hour:'2-digit',minute:'2-digit'});
+}
+
+/* ============ PWA ============ */
+function setupPWA(){
+  const manifest = {
+    name:'Las Arcas de Salomón — Almacén Central',
+    short_name:'Arcas Admin',
+    description:'Gestión del almacén central de Las Arcas de Salomón',
+    start_url:'.', display:'standalone', background_color:'#0f0f14', theme_color:'#0f0f14',
+    lang:'es', orientation:'portrait',
+    icons:[{
+      src:'data:image/svg+xml;base64,' + btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" rx="96" fill="#0f0f14"/><circle cx="256" cy="256" r="150" fill="none" stroke="#d4af37" stroke-width="16"/><text x="256" y="330" font-size="220" text-anchor="middle" fill="#d4af37" font-family="sans-serif">🏛️</text></svg>`),
+      sizes:'512x512', type:'image/svg+xml', purpose:'any maskable'
+    }]
+  };
+  try{
+    const mBlob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+    document.getElementById('manifest-link').setAttribute('href', URL.createObjectURL(mBlob));
+  }catch(e){}
+
+  const swCode = `
+    const CACHE='arcas-admin-v4';
+    self.addEventListener('install', e=>{ self.skipWaiting(); });
+    self.addEventListener('activate', e=>{ e.waitUntil(self.clients.claim()); });
+    self.addEventListener('fetch', e=>{
+      if(e.request.method!=='GET') return;
+      e.respondWith(
+        caches.match(e.request).then(r=> r || fetch(e.request).then(resp=>{
+          const copy = resp.clone();
+          caches.open(CACHE).then(c=>c.put(e.request, copy)).catch(()=>{});
+          return resp;
+        }).catch(()=> caches.match(e.request)))
+      );
+    });
+  `;
+  if('serviceWorker' in navigator){
+    try{
+      const swBlob = new Blob([swCode], {type:'application/javascript'});
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+    }catch(e){}
+  }
+}
+
+/* ============ BOOT ============ */
+(function boot(){
+  setupPWA();
+  seed();
+  loadState();
+  renderAll();
+  nav('dashboard');
+  if(SYNC_ENABLED){
+    console.log('Sync habilitado con', API_BASE);
+  }
+})();
+</script>
+</body>
+</html>
